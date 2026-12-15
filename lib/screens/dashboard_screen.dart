@@ -1,4 +1,11 @@
+import '../services/session_service.dart';
+import 'login_screen.dart';
+import '../services/ride_request_service.dart';
+import '../models/ride_request.dart';
+import 'active_trip_screen.dart';
+
 import 'dart:async';
+import 'map_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../models/driver.dart';
@@ -8,6 +15,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../models/earnings.dart';
 import '../services/earnings_service.dart';
+import '../services/driver_performance_service.dart';
 
 import 'earnings_screen.dart';
 import 'profile_screen.dart';
@@ -36,11 +44,22 @@ final NumberFormat currencyFormat =
 final DriverService _driverService =
     DriverService();
 
+    final RideRequestService
+    _rideRequestService =
+        RideRequestService();
+
 final LocationService _locationService =
     LocationService();
 
   double totalEarnings = 0;
   bool isLoading = true;
+
+double averageRating = 0;
+int totalRatings = 0;
+
+final DriverPerformanceService
+    _performanceService =
+        DriverPerformanceService();
 
 Timer? _refreshTimer;
 
@@ -49,8 +68,13 @@ void initState() {
   super.initState();
 
   loadEarnings();
-  loadDriver();
-  updateDriverLocation();
+
+loadDriver().then((_) async {
+  await loadPerformance();
+  checkActiveRide();
+});
+
+updateDriverLocation();
 
   _refreshTimer = Timer.periodic(
     const Duration(seconds: 10),
@@ -70,11 +94,11 @@ Future<void> updateDriverLocation() async {
   if (position == null) return;
 
   await _driverService
-      .updateDriverLocation(
-    2,
-    position.latitude,
-    position.longitude,
-  );
+    .updateDriverLocation(
+  SessionService.driverId!,
+  position.latitude,
+  position.longitude,
+);
 }
 
   Future<void> loadEarnings() async {
@@ -109,6 +133,53 @@ Future<void> loadDriver() async {
     isOnline =
         result?.status != 'OFFLINE';
   });
+}
+
+Future<void> loadPerformance() async {
+
+  if (driver == null) return;
+
+  final result =
+      await _performanceService
+          .getPerformance(
+    driver!.name,
+  );
+
+  if (result == null) return;
+
+  if (!mounted) return;
+
+  setState(() {
+    averageRating =
+        (result['average_rating'] ?? 0)
+            .toDouble();
+
+    totalRatings =
+        result['total_ratings'] ?? 0;
+  });
+}
+
+Future<void> checkActiveRide() async {
+
+  final activeRide =
+      await _rideRequestService
+          .getActiveRide();
+
+  if (activeRide == null) {
+    return;
+  }
+
+  if (!mounted) return;
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) =>
+          ActiveTripScreen(
+        ride: activeRide,
+      ),
+    ),
+  );
 }
 
 @override
@@ -147,30 +218,43 @@ Widget build(BuildContext context) {
 
             const SizedBox(height: 20),
 
-Card(
-  child: ListTile(
-    leading: Icon(
-  driver?.status == 'AVAILABLE'
-      ? Icons.check_circle
-      : driver?.status == 'BUSY'
-          ? Icons.pause_circle
-          : Icons.cancel,
-  color: driver?.status == 'AVAILABLE'
-      ? Colors.green
-      : driver?.status == 'BUSY'
-          ? Colors.orange
-          : Colors.red,
-),
-    title: const Text(
-      'Driver Status',
-    ),
-    subtitle: Text(
-      driver?.status ?? 'Loading...',
-    ),
-  ),
-),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  driver?.status == 'AVAILABLE'
+                      ? Icons.check_circle
+                      : driver?.status == 'BUSY'
+                          ? Icons.pause_circle
+                          : Icons.cancel,
+                  color: driver?.status == 'AVAILABLE'
+                      ? Colors.green
+                      : driver?.status == 'BUSY'
+                          ? Colors.orange
+                          : Colors.red,
+                ),
+                title: const Text('Driver Status'),
+                subtitle: Text(driver?.status ?? 'Loading...'),
+              ),
+            ),
 
-const SizedBox(height: 20),
+            const SizedBox(height: 20),
+
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.star,
+                  color: Colors.amber,
+                ),
+                title: Text(
+                  '⭐ ${averageRating.toStringAsFixed(1)} / 5',
+                ),
+                subtitle: Text(
+                  'Based on $totalRatings rating(s)',
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
 
             SwitchListTile(
               value: isOnline,
@@ -187,10 +271,10 @@ const SizedBox(height: 20),
 
   final success =
       await _driverService
-          .updateDriverStatus(
-    2,
-    newStatus,
-  );
+    .updateDriverStatus(
+  SessionService.driverId!,
+  newStatus,
+);
 
   if (success) {
 
@@ -311,28 +395,136 @@ const SizedBox(height: 20),
             const SizedBox(height: 10),
 
             Card(
-              child: ListTile(
-                leading: const Icon(
-                  Icons.directions_car,
-                  color: Colors.teal,
-                ),
-                title: const Text(
-                  'Vehicle Information',
-                ),
-                subtitle: const Text(
-                  'View vehicle details',
-                ),
-                onTap: () {
-                  Navigator.push(
+  child: ListTile(
+    leading: const Icon(
+      Icons.directions_car,
+      color: Colors.teal,
+    ),
+    title: const Text(
+      'Vehicle Information',
+    ),
+    subtitle: const Text(
+      'View vehicle details',
+    ),
+    onTap: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              const VehicleInformationScreen(),
+        ),
+      );
+    },
+  ),
+),
+
+const SizedBox(height: 10),
+
+Card(
+  child: ListTile(
+    leading: const Icon(
+      Icons.map,
+      color: Colors.red,
+    ),
+    title: const Text(
+      'Live Map',
+    ),
+    subtitle: const Text(
+      'View current location',
+    ),
+    onTap: () {
+
+      if (driver == null) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              MapScreen(
+            driver: driver!,
+          ),
+        ),
+      );
+    },
+  ),
+),
+
+const SizedBox(height: 10),
+
+Card(
+  child: ListTile(
+    leading: const Icon(
+      Icons.logout,
+      color: Colors.red,
+    ),
+    title: const Text(
+      'Logout',
+    ),
+    subtitle: const Text(
+      'Sign out from account',
+    ),
+    onTap: () async {
+
+      final shouldLogout =
+          await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text(
+              'Logout',
+            ),
+            content: const Text(
+              'Do you want to logout?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const VehicleInformationScreen(),
-                    ),
+                    false,
                   );
                 },
+                child: const Text(
+                  'Cancel',
+                ),
               ),
-            ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(
+                    context,
+                    true,
+                  );
+                },
+                child: const Text(
+                  'Logout',
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (shouldLogout != true) {
+        return;
+      }
+
+      SessionService.driverId = null;
+      SessionService.driverName = null;
+
+      if (!context.mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    },
+  ),
+),
+
           ],
         ),
       ),

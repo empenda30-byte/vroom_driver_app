@@ -1,3 +1,4 @@
+import 'session_service.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/driver.dart';
@@ -9,29 +10,35 @@ class DriverService {
 
   Future<Driver?> getDriver() async {
 
-    try {
+  try {
 
-      final response =
-          await http.get(
-        Uri.parse('${baseUrl}2/'),
-      );
-
-      if (response.statusCode == 200) {
-
-        final data =
-            jsonDecode(response.body);
-
-        return Driver.fromJson(data);
-      }
-
-      return null;
-
-    } catch (e) {
-
-      print(e);
+    if (SessionService.driverId == null) {
       return null;
     }
+
+    final response =
+        await http.get(
+      Uri.parse(
+        '${baseUrl}${SessionService.driverId}/',
+      ),
+    );
+
+    if (response.statusCode == 200) {
+
+      final data =
+          jsonDecode(response.body);
+
+      return Driver.fromJson(data);
+    }
+
+    return null;
+
+  } catch (e) {
+
+    print(e);
+    return null;
   }
+}
 
   Future<bool> updateDriverStatus(
   int driverId,
@@ -81,6 +88,42 @@ Future<bool> updateDriverLocation(
       body: jsonEncode({
         'current_latitude': latitude,
         'current_longitude': longitude,
+      }),
+    );
+
+    return response.statusCode == 200;
+
+  } catch (e) {
+
+    print(e);
+    return false;
+  }
+}
+
+Future<bool> updateDriverProfile({
+  required int driverId,
+  required String phoneNumber,
+  required String vehicleColor,
+  required String vehicleNumber,
+}) async {
+
+  try {
+
+    final response = await http.patch(
+      Uri.parse(
+        '$baseUrl$driverId/',
+      ),
+      headers: {
+        'Content-Type':
+            'application/json',
+      },
+      body: jsonEncode({
+        'phone_number':
+            phoneNumber,
+        'vehicle_color':
+            vehicleColor,
+        'vehicle_number':
+            vehicleNumber,
       }),
     );
 

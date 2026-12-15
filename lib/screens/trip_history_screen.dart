@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/trip_history.dart';
 import '../services/trip_history_service.dart';
+import '../services/session_service.dart';
 
 class TripHistoryScreen extends StatefulWidget {
   const TripHistoryScreen({super.key});
@@ -29,14 +30,29 @@ class _TripHistoryScreenState
 
   Future<void> loadTrips() async {
 
-    final result =
-        await _service.getTrips();
+  final result =
+      await _service.getTrips();
 
-    setState(() {
-      trips = result;
-      isLoading = false;
-    });
-  }
+  final filteredTrips =
+      result.where((trip) {
+
+    return trip.driverName ==
+        SessionService.driverName;
+
+  }).toList();
+
+  filteredTrips.sort(
+    (a, b) =>
+        b.tripId.compareTo(
+          a.tripId,
+        ),
+  );
+
+  setState(() {
+    trips = filteredTrips;
+    isLoading = false;
+  });
+}
 
   @override
   Widget build(BuildContext context) {

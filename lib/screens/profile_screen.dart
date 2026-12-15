@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/driver.dart';
 import '../services/driver_service.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -89,6 +90,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
 
+Card(
+  child: ListTile(
+    leading: const Icon(Icons.email),
+    title: const Text('Email'),
+    subtitle: Text(driver!.email),
+  ),
+),
+
+
             const Card(
               child: ListTile(
                 leading: Icon(Icons.star),
@@ -173,7 +183,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blue,
                 ),
-                onPressed: () {},
+                onPressed: () async {
+
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) =>
+          const EditProfileScreen(),
+    ),
+  );
+
+  await loadDriver();
+
+},
                 child: const Text(
                   'EDIT PROFILE',
                   style: TextStyle(

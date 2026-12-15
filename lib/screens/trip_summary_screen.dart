@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_screen.dart';
 import '../services/ride_completion_service.dart';
 import '../services/driver_service.dart';
+import '../services/session_service.dart';
 import '../models/ride_request.dart';
 import 'package:intl/intl.dart';
 
@@ -124,7 +125,7 @@ final NumberFormat currencyFormat =
                     if (success) {
                       await DriverService()
     .updateDriverStatus(
-  2,
+  SessionService.driverId!,
   'AVAILABLE',
 );
 

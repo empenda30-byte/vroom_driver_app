@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'trip_summary_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/ride_request.dart';
+import '../services/ride_request_service.dart';
 
 class ActiveTripScreen extends StatelessWidget {
 
@@ -97,13 +99,17 @@ class ActiveTripScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blue,
                 ),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Calling Passenger...'),
-                    ),
-                  );
-                },
+                onPressed: () async {
+
+  final Uri phoneUri = Uri(
+    scheme: 'tel',
+    path: ride.passengerPhone,
+  );
+
+  await launchUrl(phoneUri);
+
+},
+
                 icon: const Icon(
                   Icons.call,
                   color: Colors.white,
@@ -126,13 +132,18 @@ class ActiveTripScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
                 ),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Opening WhatsApp...'),
-                    ),
-                  );
-                },
+                onPressed: () async {
+
+  final Uri whatsappUri = Uri.parse(
+    'https://wa.me/${ride.passengerPhone}',
+  );
+
+  await launchUrl(
+    whatsappUri,
+    mode: LaunchMode.externalApplication,
+  );
+
+},
                 icon: const Icon(
                   Icons.chat,
                   color: Colors.white,
@@ -180,13 +191,22 @@ class ActiveTripScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
                 ),
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Trip Started'),
-                    ),
-                  );
-                },
+                onPressed: () async {
+
+  final success =
+      await RideRequestService()
+          .startTrip(ride.id);
+
+  if (!success) return;
+
+  if (!context.mounted) return;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Trip Started'),
+    ),
+  );
+},
                 child: const Text(
                   'START TRIP',
                   style: TextStyle(
@@ -205,17 +225,26 @@ class ActiveTripScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                 ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          TripSummaryScreen(
-  ride: ride,
-),
-                    ),
-                  );
-                },
+                onPressed: () async {
+
+  final success =
+      await RideRequestService()
+          .completeTrip(ride.id);
+
+  if (!success) return;
+
+  if (!context.mounted) return;
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) =>
+          TripSummaryScreen(
+        ride: ride,
+      ),
+    ),
+  );
+},
                 child: const Text(
                   'END TRIP',
                   style: TextStyle(

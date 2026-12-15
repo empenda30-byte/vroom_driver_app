@@ -37,8 +37,9 @@ Timer? _refreshTimer;
 void initState() {
   super.initState();
 
+  loadDriver().then((_) {
   loadRequests();
-  loadDriver();
+});
 
   _refreshTimer = Timer.periodic(
     const Duration(seconds: 5),
@@ -57,6 +58,10 @@ void dispose() {
 
   Future<void> loadRequests() async {
 
+if (driver == null) {
+  return;
+}
+
   final result =
       await _service.getRideRequests();
 
@@ -64,12 +69,13 @@ void dispose() {
   if (!mounted) return;
 
   setState(() {
-    requests = result.where(
-      (ride) => ride.status != 'COMPLETED',
-    ).toList();
+  requests = result.where(
+    (ride) =>
+        ride.status == 'PENDING',
+  ).toList();
 
-    isLoading = false;
-  });
+  isLoading = false;
+});
 }
 
 Future<void> loadDriver() async {
@@ -261,11 +267,28 @@ if (driver != null &&
                             backgroundColor:
                                 Colors.red,
                           ),
-                          onPressed: () {
-                            Navigator.pop(
-                              context,
-                            );
-                          },
+                          onPressed: () async {
+
+  final success =
+      await _service.rejectRide(
+    ride.id,
+  );
+
+  if (!success) return;
+
+if (!mounted) return;
+
+ScaffoldMessenger.of(context).showSnackBar(
+  const SnackBar(
+    content: Text(
+      'Ride Request Rejected',
+    ),
+  ),
+);
+
+await loadRequests();
+
+},
                           child: const Text(
                             'REJECT',
                             style: TextStyle(
@@ -288,10 +311,14 @@ if (driver != null &&
                           ),
                           onPressed: () async {
 
-  await DriverService().updateDriverStatus(
-  2,
-  'BUSY',
-);
+  final success =
+      await _service.acceptRide(
+    ride.id,
+  );
+
+  if (!success) return;
+
+await loadDriver();
 
   if (!context.mounted) return;
 

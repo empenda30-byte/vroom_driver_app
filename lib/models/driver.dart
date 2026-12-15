@@ -1,6 +1,8 @@
 class Driver {
+  final int id;
   final String name;
   final String phoneNumber;
+  final String email;
   final String vehicleType;
   final String vehicleNumber;
   final String vehicleColor;
@@ -11,8 +13,10 @@ class Driver {
   final String currentLongitude;
 
   Driver({
-    required this.name,
+  required this.id,
+  required this.name,
     required this.phoneNumber,
+    required this.email,
     required this.vehicleType,
     required this.vehicleNumber,
     required this.vehicleColor,
@@ -26,9 +30,12 @@ class Driver {
     Map<String, dynamic> json,
   ) {
     return Driver(
-      name: json['name'] ?? '',
-      phoneNumber:
-          json['phone_number'] ?? '',
+  id: json['id'] ?? 0,
+  name: json['name'] ?? '',
+  phoneNumber:
+      json['phone_number'] ?? '',
+email:
+    json['email'] ?? '',
       vehicleType:
           json['vehicle_type'] ?? '',
       vehicleNumber:
