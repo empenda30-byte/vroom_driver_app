@@ -3,6 +3,7 @@ import 'login_screen.dart';
 import '../services/ride_request_service.dart';
 import '../models/ride_request.dart';
 import 'active_trip_screen.dart';
+import '../services/driver_reviews_service.dart';
 
 import 'dart:async';
 import 'map_screen.dart';
@@ -57,9 +58,15 @@ final LocationService _locationService =
 double averageRating = 0;
 int totalRatings = 0;
 
+List<dynamic> driverReviews = [];
+
 final DriverPerformanceService
     _performanceService =
         DriverPerformanceService();
+
+final DriverReviewsService
+    _reviewsService =
+        DriverReviewsService();
 
 Timer? _refreshTimer;
 
@@ -145,17 +152,26 @@ Future<void> loadPerformance() async {
     driver!.name,
   );
 
+  final reviews =
+      await _reviewsService
+          .getReviews(
+    driver!.name,
+  );
+
   if (result == null) return;
 
   if (!mounted) return;
 
   setState(() {
+
     averageRating =
         (result['average_rating'] ?? 0)
             .toDouble();
 
     totalRatings =
         result['total_ratings'] ?? 0;
+
+    driverReviews = reviews;
   });
 }
 
@@ -255,6 +271,62 @@ Widget build(BuildContext context) {
             ),
 
             const SizedBox(height: 20),
+
+Card(
+  child: Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
+      children: [
+
+        const Text(
+          'Recent Reviews',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight:
+                FontWeight.bold,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        if (driverReviews.isEmpty)
+
+          const Text(
+            'No reviews yet',
+          )
+
+        else
+
+          ...driverReviews.map(
+            (review) => Card(
+              margin:
+                  const EdgeInsets.only(
+                bottom: 10,
+              ),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.comment,
+                  color: Colors.amber,
+                ),
+                title: Text(
+                  '${review['rating']} ⭐',
+                ),
+                subtitle: Text(
+  (review['comment'] ?? '').toString().trim().isEmpty
+      ? 'No comment provided'
+      : review['comment'].toString(),
+),
+              ),
+            ),
+          ),
+      ],
+    ),
+  ),
+),
+
+const SizedBox(height: 20),
 
             SwitchListTile(
               value: isOnline,
