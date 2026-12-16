@@ -193,11 +193,37 @@ class ActiveTripScreen extends StatelessWidget {
                 ),
                 onPressed: () async {
 
-  final success =
-      await RideRequestService()
-          .startTrip(ride.id);
+  if (ride.status == 'CANCELLED') {
 
-  if (!success) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Passenger cancelled this ride',
+        ),
+      ),
+    );
+
+    return;
+  }
+
+  final success =
+    await RideRequestService()
+        .startTrip(ride.id);
+
+if (!success) {
+
+  if (!context.mounted) return;
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text(
+        'Ride was cancelled by passenger',
+      ),
+    ),
+  );
+
+  return;
+}
 
   if (!context.mounted) return;
 
@@ -228,10 +254,21 @@ class ActiveTripScreen extends StatelessWidget {
                 onPressed: () async {
 
   final success =
-      await RideRequestService()
-          .completeTrip(ride.id);
+    await RideRequestService()
+        .completeTrip(ride.id);
 
-  if (!success) return;
+if (!success) {
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text(
+        'Ride was cancelled by passenger',
+      ),
+    ),
+  );
+
+  return;
+}
 
   if (!context.mounted) return;
 

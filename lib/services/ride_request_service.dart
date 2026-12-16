@@ -80,7 +80,11 @@ Future<RideRequest?> getActiveRide() async {
 
     print(response.body);
 
-    return response.statusCode == 200;
+    if (response.statusCode != 200) {
+  print(response.body);
+}
+
+return response.statusCode == 200;
   } catch (e) {
     print(e);
     return false;
@@ -99,7 +103,11 @@ Future<RideRequest?> getActiveRide() async {
 }),
       );
 
-      return response.statusCode == 200;
+      if (response.statusCode != 200) {
+  print(response.body);
+}
+
+return response.statusCode == 200;
     } catch (e) {
       print(e);
       return false;
@@ -118,7 +126,11 @@ Future<RideRequest?> getActiveRide() async {
         }),
       );
 
-      return response.statusCode == 200;
+      if (response.statusCode != 200) {
+  print(response.body);
+}
+
+return response.statusCode == 200;
     } catch (e) {
       print(e);
       return false;
@@ -137,7 +149,11 @@ Future<RideRequest?> getActiveRide() async {
         }),
       );
 
-      return response.statusCode == 200;
+      if (response.statusCode != 200) {
+  print(response.body);
+}
+
+return response.statusCode == 200;
     } catch (e) {
       print(e);
       return false;
