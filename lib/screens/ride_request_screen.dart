@@ -164,14 +164,25 @@ if (driver != null &&
                 children: [
 
                   const Text(
-                    'New Ride Request',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+  'New Ride Request',
+  style: TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+  ),
+),
 
-                  const SizedBox(height: 20),
+const SizedBox(height: 10),
+
+Text(
+  'Ride ID: ${ride.id}',
+  style: const TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: Colors.blue,
+  ),
+),
+
+const SizedBox(height: 20),
 
                   ListTile(
                     leading: const Icon(Icons.person),
